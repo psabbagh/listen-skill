@@ -1,6 +1,6 @@
 ---
 name: listen
-description: Listen to a podcast episode, a whole show, a YouTube video or an audio file, learn what it teaches, keep the notes in a library that lasts, and turn it into a skill to use from then on. Use when someone says listen to this, learn this podcast, learn every episode of a show, gives a podcast, RSS, Apple Podcasts or YouTube link to learn from, or asks what their library says about something.
+description: Listen to a podcast episode, a whole show, a YouTube video or channel, or an audio file, learn what it teaches, keep the notes in a library that lasts, and turn it into a skill to use from then on. Use when someone says listen to this, learn this podcast, learn every episode of a show, gives a podcast, RSS, Apple Podcasts or YouTube link to learn from, or asks what their library says about something.
 argument-hint: "<podcast, show name, feed, YouTube link or audio file> [what the skill is for]"
 ---
 
@@ -38,7 +38,7 @@ If they name a show rather than give a link, run `<python> <scripts>/listen.py f
 <python> <scripts>/listen.py get
 ```
 
-`plan` takes a YouTube link, an Apple Podcasts link, a Spotify episode or show link, an RSS feed (its newest episode), a direct mp3 link, a page on most podcast or video sites, or an audio file on this computer. It reads the feed or page and prints each episode's title, length and the time it will take; it downloads no audio.
+`plan` takes a YouTube video, playlist or channel link, an Apple Podcasts link, a Spotify episode or show link, an RSS feed (its newest episode), a direct mp3 link, a page on most podcast or video sites, or an audio file on this computer. It reads the feed or page and prints each episode's title, length and the time it will take; it downloads no audio.
 
 **Check the fit before a long one.** Look at what `plan` found. If they asked for a show's "latest" episode and it is off the topic they want the skill for (a news chat when they want pricing advice), say so and offer a better match before transcribing: `plan <feed> --latest 10` to list the recent ones, or `--match "pricing offers"`. If they still want that one, go ahead and tell them the skill will be thin.
 
@@ -50,12 +50,13 @@ Each source's words go to `source.md` in the library's `_working/<id>/` folder. 
 
 **If a YouTube video will not come through,** walk them through YouTube's own transcript one step at a time: open the video on a computer, click **...more** under the title, then **Show transcript**, select all the text in the panel, copy it and paste it here. Save it as `source.md` in a new folder under `_working`, with a `meta.json` holding `title`, `source` (the link) and `kind`, then carry on.
 
-## A Whole Show, Or Many Episodes
+## A Whole Show Or Channel, Or Many Episodes
 
-For "learn every episode of this show" or a list of links.
+For "learn every episode of this show", "learn this YouTube channel" or a list of links.
 
 1. **Find it.** `listen.py find "<show name>"` lists shows with their public feeds. Show what you found and let them pick.
 2. **Show the size first.** `listen.py plan <feed> --latest 20` (or `--all`, or `--match "pricing offers"` to keep matching episodes only). Show the count, total hours, the transcription time and the reading load. Sources already in the library are skipped. Ask "Go ahead?" and wait.
+   For a YouTube channel or playlist, `--match` reads titles only, and looks at just the newest 10 unless you add `--all` or `--latest`. Separate its words with spaces; any one of them is enough. A whole channel can be hundreds of videos, so offer a topic (`--all --match "pricing offers"`) or the newest few before taking everything.
 3. **Get the words.** `listen.py get` runs one at a time and carries on where it stopped if run again. `--limit 5` takes the next five. Many long episodes can take hours, so offer to do a few now and the rest later.
 4. **Read them.** See "Helper agents" below. Check every set of notes yourself before saving it. Reading many long episodes uses up the person's plan, so say so when it is getting heavy, and offer to continue later.
 5. **Save each one**, then make one skill from the set (see "Many Sources, One Skill").

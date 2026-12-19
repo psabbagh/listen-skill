@@ -314,8 +314,12 @@ def expand_youtube(source: str, path: str, latest, take_all: bool, match: str | 
                            (r.stderr.strip().splitlines() or ["no reason given"])[-1])
     entries = json.loads(r.stdout).get("entries") or []
     if entries and all(e.get("_type") == "playlist" for e in entries):  # a channel lists its tabs first
-        r = ytdlp(*args, "--", entries[0].get("url"))
-        entries = (json.loads(r.stdout).get("entries") or []) if r.returncode == 0 else []
+        # yt-dlp gives a tab's address as webpage_url, not url. Videos comes first when the channel has it.
+        r = ytdlp(*args, "--", entries[0].get("webpage_url") or entries[0].get("url"))
+        if r.returncode:
+            raise RuntimeError("could not list that channel's videos: " +
+                               (r.stderr.strip().splitlines() or ["no reason given"])[-1])
+        entries = json.loads(r.stdout).get("entries") or []
     out = [{"kind": "media", "url": e.get("url") or e.get("webpage_url"), "title": e.get("title") or e.get("id"),
             "show": e.get("channel") or e.get("uploader"), "seconds": e.get("duration")}
            for e in entries if words_match(e.get("title") or "", match)]

@@ -6,8 +6,10 @@ import json
 import os
 import sys
 import tempfile
+import types
 import unittest
 from pathlib import Path
+from unittest import mock
 
 SCRIPTS = Path(__file__).resolve().parent.parent / "skills" / "listen" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -100,6 +102,44 @@ class Feeds(Base):
         self.assertEqual(self.listen.parse_duration("1:00:00"), 3600)
         self.assertEqual(self.listen.parse_duration("95"), 95)
         self.assertIsNone(self.listen.parse_duration("soon"))
+
+
+class Channels(Base):
+    CHANNEL = "https://www.youtube.com/@madeup"
+    VIDEOS = [{"_type": "url", "title": t, "url": f"https://www.youtube.com/watch?v={n}", "duration": 60}
+              for n, t in enumerate(("Pricing your work", "Hiring your first person"))]
+
+    def stub(self, pages):
+        """pages: address -> entries, or an error message."""
+        def ytdlp(*args):
+            got = pages.get(args[-1], "not a link")
+            bad = isinstance(got, str)
+            return types.SimpleNamespace(returncode=int(bad), stderr=got if bad else "",
+                                         stdout="" if bad else json.dumps({"entries": got}))
+        for name, fake in (("ensure_venv", lambda: None), ("ytdlp", ytdlp)):
+            patcher = mock.patch.object(self.listen, name, fake)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+    def tabs(self):
+        return [{"_type": "playlist", "title": f"Made Up - {t}", "webpage_url": f"{self.CHANNEL}/{t.lower()}"}
+                for t in ("Videos", "Shorts")]
+
+    def test_channel_with_tabs_lists_its_videos(self):
+        self.stub({self.CHANNEL: self.tabs(), f"{self.CHANNEL}/videos": self.VIDEOS})
+        self.assertEqual([i["title"] for i in self.listen.expand(self.CHANNEL, take_all=True)],
+                         ["Pricing your work", "Hiring your first person"])
+        self.assertEqual([i["title"] for i in self.listen.expand(self.CHANNEL, take_all=True, match="hiring")],
+                         ["Hiring your first person"])
+
+    def test_channel_without_tabs_lists_its_videos(self):
+        self.stub({self.CHANNEL: self.VIDEOS})
+        self.assertEqual(len(self.listen.expand(self.CHANNEL)), 2)
+
+    def test_a_tab_that_fails_says_why(self):
+        self.stub({self.CHANNEL: self.tabs(), f"{self.CHANNEL}/videos": "ERROR: sign in to confirm"})
+        with self.assertRaisesRegex(RuntimeError, "sign in to confirm"):
+            self.listen.expand(self.CHANNEL)
 
 
 class Order(Base):
